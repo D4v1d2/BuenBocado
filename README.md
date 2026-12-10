@@ -116,7 +116,7 @@ Después de registrar y confirmar tu propia cuenta, ejecuta el bloque opcional d
 ## Enlaces
 
 - Repositorio: https://github.com/D4v1d2/BuenBocado
-- Sitio en Vercel: pendiente de configurar y publicar el proyecto.
+- Sitio en Vercel: https://buen-bocado-seven.vercel.app
 
 ## Fotografías
 
