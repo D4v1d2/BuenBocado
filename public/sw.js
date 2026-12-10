@@ -11,6 +11,7 @@ const SHELL_URLS = [
   "/",
   "/offline",
   "/recomendar",
+  "/guardados",
   "/manifest.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -24,7 +25,7 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(SHELL);
       await cache.addAll(SHELL_URLS);
-      for (const path of ["/", "/offline", "/recomendar"]) {
+      for (const path of ["/", "/offline", "/recomendar", "/guardados"]) {
         const response = await cache.match(path);
         await cacheDocumentAssets(response);
       }
@@ -64,15 +65,44 @@ function publicDocument(response) {
 }
 async function cacheDocumentAssets(response) {
   const html = await response.clone().text();
-  const paths = [
+  const scriptPaths = [
     ...new Set(html.match(/\/_next\/static\/[^\s"'<>\\]+\.(?:js|css)/g) || []),
   ];
   await Promise.all(
-    paths.map(async (path) => {
-      const asset = await fetch(path);
-      // Build-specific JS and CSS belong to the shell. They must not expire
-      // or be evicted when the photograph cache fills up.
-      if (cacheable(asset)) await (await caches.open(SHELL)).put(path, asset);
+    scriptPaths.map(async (path) => {
+      try {
+        const asset = await fetch(path);
+        // Build-specific JS and CSS belong to the shell. They must not expire
+        // or be evicted when the photograph cache fills up.
+        if (cacheable(asset)) await (await caches.open(SHELL)).put(path, asset);
+      } catch {
+        /* A missing optional asset must not prevent offline installation. */
+      }
+    }),
+  );
+
+  const imagePaths = [
+    ...new Set(
+      [...html.matchAll(/\bsrc="([^"]+)"/g)]
+        .map((match) => match[1].replaceAll("&amp;", "&"))
+        .filter((value) => {
+          try {
+            const url = new URL(value, self.location.origin);
+            return url.origin === self.location.origin && isStaticAsset(url.pathname);
+          } catch {
+            return false;
+          }
+        }),
+    ),
+  ];
+  await Promise.all(
+    imagePaths.map(async (path) => {
+      try {
+        const asset = await fetch(path);
+        if (cacheable(asset)) await remember(ASSETS, path, asset, 100);
+      } catch {
+        /* A missing photo does not prevent the rest of the page from caching. */
+      }
     }),
   );
 }
@@ -145,6 +175,7 @@ function publicPage(path) {
     path === "/explorar" ||
     path === "/offline" ||
     path === "/recomendar" ||
+    path === "/guardados" ||
     path.startsWith("/lugares/")
   );
 }

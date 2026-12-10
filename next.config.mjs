@@ -29,7 +29,7 @@ const nextConfig = {
           { key: "Service-Worker-Allowed", value: "/" },
         ],
       },
-      ...["/", "/explorar", "/offline", "/recomendar", "/lugares/:slug"].map(
+      ...["/", "/explorar", "/offline", "/recomendar", "/guardados", "/lugares/:slug"].map(
         (source) => ({
           source,
           headers: [{ key: "X-BuenBocado-Public", value: "1" }],

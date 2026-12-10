@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 const FavoritesContext = createContext(null);
 const KEY = "buenbocado:favorites:v1";
+const ACCOUNT_KEY = "buenbocado:favorites:account:v1:";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function getGuestSnapshot() {
@@ -26,6 +27,25 @@ function parseGuestSnapshot(snapshot) {
 
 function readLocal() {
   return parseGuestSnapshot(getGuestSnapshot());
+}
+
+function readAccountFavorites(userId) {
+  try {
+    const ids = JSON.parse(localStorage.getItem(`${ACCOUNT_KEY}${userId}`) || "[]");
+    return Array.isArray(ids)
+      ? [...new Set(ids.filter((id) => typeof id === "string" && UUID_PATTERN.test(id)))]
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeAccountFavorites(userId, ids) {
+  try {
+    localStorage.setItem(`${ACCOUNT_KEY}${userId}`, JSON.stringify([...new Set(ids)]));
+  } catch {
+    // Keep the online Supabase list usable if browser storage is unavailable.
+  }
 }
 
 function subscribeGuest(callback) {
@@ -52,11 +72,14 @@ export function FavoritesProvider({ children }) {
 
   const loadAccountFavorites = useCallback(async (supabase, account) => {
     const requestId = ++requestNumber.current;
-    setAccountFavorites([]);
+    const cachedIds = readAccountFavorites(account.id);
+    const guestIds = readLocal().filter((id) => UUID_PATTERN.test(id));
+    setAccountFavorites([...new Set([...cachedIds, ...guestIds])]);
+    setReady(!navigator.onLine);
+    if (!navigator.onLine) return;
     setReady(false);
 
     // Move UUID favorites saved before login into the signed-in account.
-    const guestIds = readLocal().filter((id) => UUID_PATTERN.test(id));
     if (guestIds.length) {
       const { error } = await supabase.from("favorites").upsert(
         guestIds.map((placeId) => ({ user_id: account.id, place_id: placeId })),
@@ -75,9 +98,11 @@ export function FavoritesProvider({ children }) {
     if (requestId !== requestNumber.current) return;
     if (error) {
       console.error("No se pudieron cargar los guardados", error.message);
-      setAccountFavorites([]);
+      setAccountFavorites([...new Set([...cachedIds, ...guestIds])]);
     } else {
-      setAccountFavorites((data || []).map((row) => row.place_id));
+      const ids = (data || []).map((row) => row.place_id);
+      writeAccountFavorites(account.id, ids);
+      setAccountFavorites(ids);
     }
     setReady(true);
   }, []);
@@ -107,11 +132,26 @@ export function FavoritesProvider({ children }) {
       applyUser(session?.user ?? null),
     );
     supabase.auth.getUser().then(({ data: result }) => {
-      if (active) applyUser(result.user);
+      if (active && result.user) applyUser(result.user);
+      else if (active && !navigator.onLine) {
+        supabase.auth.getSession().then(({ data: sessionData }) => {
+          if (active) applyUser(sessionData.session?.user ?? null);
+        });
+      } else if (active) applyUser(null);
     });
+
+    function refreshWhenOnline() {
+      if (!navigator.onLine) return;
+      supabase.auth.getSession().then(({ data: sessionData }) => {
+        if (active && sessionData.session?.user)
+          loadAccountFavorites(supabase, sessionData.session.user);
+      });
+    }
+    window.addEventListener("online", refreshWhenOnline);
 
     return () => {
       active = false;
+      window.removeEventListener("online", refreshWhenOnline);
       data.subscription.unsubscribe();
     };
   }, [loadAccountFavorites]);
