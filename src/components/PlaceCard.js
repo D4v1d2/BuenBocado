@@ -2,7 +2,7 @@ import Image from "next/image";
 import { AppLink as Link } from "./AppLink";
 import { Icon } from "./Icon";
 import { FavoriteButton } from "./FavoriteButton";
-export function PlaceCard({ place }) {
+export function PlaceCard({ place, priority = false }) {
   return (
     <article className="place-card">
       <div className="place-photo">
@@ -17,6 +17,8 @@ export function PlaceCard({ place }) {
             alt={place.imageAlt}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
           />
         </Link>
         <span className="place-badge">{place.badge}</span>

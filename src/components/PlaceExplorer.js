@@ -127,8 +127,8 @@ export function PlaceExplorer({
         <div className="empty-state" aria-busy="true"><h2>Cargando tus guardados…</h2></div>
       ) : results.length ? (
         <div className="places-grid">
-          {results.map((place) => (
-            <PlaceCard key={place.id} place={place} />
+          {results.map((place, index) => (
+            <PlaceCard key={place.id} place={place} priority={index === 0} />
           ))}
         </div>
       ) : (
