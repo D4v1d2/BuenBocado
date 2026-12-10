@@ -155,7 +155,10 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   // Never serve production-cached Next.js chunks to local development servers.
   // This prevents stale client bundles from hydrating newer dev HTML.
-  if (["localhost", "127.0.0.1", "::1"].includes(self.location.hostname)) {
+  if (
+    ["localhost", "127.0.0.1", "::1"].includes(self.location.hostname) &&
+    self.BUENBOCADO_LOCAL_PWA !== true
+  ) {
     event.respondWith(fetch(request));
     return;
   }

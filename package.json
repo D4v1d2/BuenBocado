@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:local-pwa": "node scripts/build-local-pwa.mjs",
     "postbuild": "node scripts/prepare-pwa.mjs",
     "start": "next start",
     "lint": "eslint",
