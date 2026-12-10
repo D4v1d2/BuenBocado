@@ -17,7 +17,6 @@ export function PlaceCard({ place }) {
             alt={place.imageAlt}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw"
-            unoptimized={place.image.startsWith("http")}
           />
         </Link>
         <span className="place-badge">{place.badge}</span>

@@ -2,6 +2,7 @@ import { PlaceExplorer } from "@/components/PlaceExplorer";
 import { getPublicPlaces, hasSupabaseConfig } from "@/lib/supabase/places";
 export const metadata = {
   title: "Mis guardados",
+  description: "Consulta tus lugares favoritos de BuenBocado.",
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";

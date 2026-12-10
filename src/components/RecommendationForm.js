@@ -71,6 +71,7 @@ export function RecommendationForm({ categories = demoCategories }) {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [user, setUser] = useState(null);
+  const [websiteTrap, setWebsiteTrap] = useState("");
   const online = useOnlineStatus();
 
   useEffect(() => {
@@ -175,6 +176,7 @@ export function RecommendationForm({ categories = demoCategories }) {
   async function submitRecommendation() {
     setError("");
     setStatus("");
+    if (websiteTrap) return;
     if (!form.name.trim() || !form.category || !form.neighborhood.trim()) {
       setError("Completa el nombre, la categoría y la colonia antes de enviar.");
       return;
@@ -348,6 +350,10 @@ export function RecommendationForm({ categories = demoCategories }) {
         </div>
       </div>
       <fieldset disabled={!ready || saving}>
+        <div className="honeypot" aria-hidden="true">
+          <label htmlFor="recommendation-website">Sitio web</label>
+          <input id="recommendation-website" name="website" tabIndex={-1} autoComplete="off" value={websiteTrap} onChange={(event) => setWebsiteTrap(event.target.value)} />
+        </div>
         <legend>Cuéntanos del lugar</legend>
         <label className="form-field">
           Nombre del lugar
@@ -529,6 +535,7 @@ export function RecommendationForm({ categories = demoCategories }) {
           {!online && <span>Sin conexión: el envío no se completará hasta recuperar internet.</span>}
           {user && <Link href="/mis-recomendaciones">Ver mis recomendaciones</Link>}
         </div>
+        <p className="form-privacy-note">Al enviar, aceptas nuestras <Link href="/aviso-legal">condiciones</Link> y confirmas que leíste el <Link href="/privacidad">aviso de privacidad</Link>.</p>
       </fieldset>
       {status && (
         <div className="success-message" role="status">

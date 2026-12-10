@@ -2,6 +2,7 @@ import { RecommendationForm } from "@/components/RecommendationForm";
 import { getCategories } from "@/lib/supabase/places";
 export const metadata = {
   title: "Recomendar un lugar",
+  description: "Comparte un lugar para comer en Villahermosa y ayuda a la comunidad a descubrirlo.",
   robots: { index: false, follow: false },
 };
 export default async function RecommendPage() {

@@ -3,8 +3,8 @@
 :root {
   --background: #fffdf9;
   --foreground: #292d25;
-  --accent: #d65a31;
-  --accent-dark: #b64120;
+  --accent: #b64120;
+  --accent-dark: #8f3019;
   --muted: #666d5f;
   --border: #e9e8df;
   --cream: #fff6ea;
@@ -241,6 +241,41 @@ p {
   min-height: 48px;
   margin-top: 13px;
 }
+.auth-privacy-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+  color: #454b40;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.auth-privacy-check input {
+  width: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  margin-top: 1px;
+  accent-color: var(--accent-dark);
+}
+.auth-privacy-check a,
+.form-privacy-note a {
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.honeypot {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+.form-privacy-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
 .auth-message {
   margin: 8px 0;
   padding: 11px 13px;
@@ -269,6 +304,65 @@ p {
   color: var(--green);
   font-size: 13px;
   font-weight: 700;
+}
+.legal-page {
+  max-width: 920px;
+}
+.legal-page h1 {
+  margin-block: 12px 8px;
+}
+.legal-page h2 {
+  margin-bottom: 12px;
+  font-size: 25px;
+}
+.legal-page section {
+  margin-block: 30px;
+}
+.legal-page p,
+.legal-page li {
+  color: #454b40;
+  line-height: 1.8;
+}
+.legal-page ul {
+  padding-left: 22px;
+}
+.legal-page a {
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-updated {
+  color: var(--muted) !important;
+  font-size: 12px;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 11px;
+}
+.footer-links a {
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.whatsapp-share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 16px;
+  border-radius: 7px;
+  background: #075e54;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.whatsapp-share:hover {
+  background: #064a42;
 }
 .recommendation-list {
   display: grid;
@@ -981,6 +1075,9 @@ p {
 .community-banner > .button {
   margin-left: auto;
   white-space: nowrap;
+}
+.community-banner > .whatsapp-share {
+  margin-left: 0;
 }
 .community-art {
   width: 105px;
@@ -1698,6 +1795,9 @@ select {
     flex-wrap: wrap;
   }
   .community-banner > .button {
+    margin-left: 95px;
+  }
+  .community-banner > .whatsapp-share {
     margin-left: 95px;
   }
 }

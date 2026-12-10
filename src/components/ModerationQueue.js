@@ -128,7 +128,6 @@ export function ModerationQueue({ initialItems, initialReviews }) {
                     height={160}
                     key={photo.storage_path}
                     src={photo.url}
-                    unoptimized
                     width={200}
                   />
                 ))}

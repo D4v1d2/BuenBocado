@@ -143,7 +143,7 @@ export function AppShell({ children }) {
             </span>
             <Link
               href="/recomendar"
-              className="button button-primary button-small"
+              className="button button-outline button-small"
             >
               <Icon name="plus" size={17} /> Recomendar
             </Link>
@@ -175,6 +175,11 @@ export function AppShell({ children }) {
             BuenBocado<span>✳</span>
           </span>
           <p>Los buenos lugares se descubren juntos.</p>
+          <nav className="footer-links" aria-label="Información legal">
+            <Link href="/aviso-legal">Aviso legal</Link>
+            <Link href="/privacidad">Privacidad</Link>
+            <Link href="/cookies">Cookies</Link>
+          </nav>
         </div>
         <span>
           Hecho con antojo en Tabasco.

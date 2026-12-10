@@ -6,6 +6,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { ShareButton } from "@/components/ShareButton";
 import { ReviewForm } from "@/components/ReviewForm";
 import { getPublicPlaceBySlug, getPublicReviews, hasSupabaseConfig } from "@/lib/supabase/places";
+import { JsonLd } from "@/components/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,15 @@ export async function generateMetadata({ params }) {
   const place = await getPublicPlaceBySlug(slug);
   return {
     title: place?.name || "Lugar no encontrado",
-    description: place?.description,
+    description: place?.description || "Lugar recomendado por la comunidad de BuenBocado en Villahermosa, Tabasco.",
+    alternates: { canonical: `/lugares/${slug}` },
+    openGraph: place ? {
+      type: "article",
+      title: `${place.name} · BuenBocado`,
+      description: place.description,
+      url: `https://buen-bocado-seven.vercel.app/lugares/${slug}`,
+      images: [{ url: place.image, alt: place.imageAlt }],
+    } : undefined,
   };
 }
 export default async function PlacePage({ params }) {
@@ -25,6 +34,33 @@ export default async function PlacePage({ params }) {
   const reviews = databaseMode ? await getPublicReviews(place.id) : [];
   return (
     <article className="container page-section detail-page">
+      {databaseMode && <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        name: place.name,
+        url: `https://buen-bocado-seven.vercel.app/lugares/${place.slug}`,
+        image: place.image,
+        description: place.description,
+        servesCuisine: place.category,
+        telephone: place.phone || undefined,
+        priceRange: place.priceRange,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: place.address || undefined,
+          addressLocality: place.city || "Villahermosa",
+          addressRegion: "Tabasco",
+          addressCountry: "MX",
+        },
+        ...(place.reviewCount ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: place.rating,
+            reviewCount: place.reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        } : {}),
+      }} />}
       <Link href="/explorar" className="text-link back-link">
         <Icon name="back" size={18} />
         Volver a explorar
@@ -36,7 +72,6 @@ export default async function PlacePage({ params }) {
           fill
           sizes="(max-width: 760px) 100vw, 1100px"
           preload
-          unoptimized={place.image.startsWith("http")}
         />
         <span className="place-badge">{place.badge}</span>
       </div>

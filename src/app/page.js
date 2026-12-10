@@ -3,12 +3,25 @@ import { AppLink as Link } from "@/components/AppLink";
 import { Icon } from "@/components/Icon";
 import { PlaceCard } from "@/components/PlaceCard";
 import { getCategories, getPublicPlaces, hasSupabaseConfig } from "@/lib/supabase/places";
+import { JsonLd } from "@/components/JsonLd";
+
+export const metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function Home() {
   const [categories, places] = await Promise.all([getCategories(), getPublicPlaces()]);
   const databaseMode = hasSupabaseConfig();
   return (
     <>
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        name: "BuenBocado",
+        url: "https://buen-bocado-seven.vercel.app",
+        description: "Comunidad para descubrir y recomendar pequeños lugares para comer en Villahermosa, Tabasco.",
+        areaServed: { "@type": "City", name: "Villahermosa" },
+      }} />
       <section className="hero container">
         <div className="hero-copy">
           <span className="eyebrow">
@@ -131,7 +144,7 @@ export default async function Home() {
           <div className="empty-state">
             <h2>Aún no hay lugares publicados</h2>
             <p>Envía una recomendación y aparecerá aquí cuando la comunidad la revise.</p>
-            <Link className="button button-primary" href="/recomendar">
+            <Link className="button button-outline" href="/recomendar">
               Recomendar un lugar <Icon name="arrow" size={18} />
             </Link>
           </div>
@@ -153,9 +166,18 @@ export default async function Home() {
           </h2>
           <p>Guarda tu recomendación y ayúdanos a dar el primer bocado.</p>
         </div>
-        <Link className="button button-primary" href="/recomendar">
+        <Link className="button button-outline" href="/recomendar">
           <Icon name="plus" size={18} /> Recomendar un lugar
         </Link>
+        <a
+          className="whatsapp-share"
+          href={`https://wa.me/?text=${encodeURIComponent(`Descubre lugares para comer en Villahermosa con BuenBocado: https://buen-bocado-seven.vercel.app`)}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Compartir BuenBocado por WhatsApp"
+        >
+          <Icon name="share" size={18} /> Compartir por WhatsApp
+        </a>
       </section>
     </>
   );

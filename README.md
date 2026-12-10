@@ -10,6 +10,10 @@ Una comunidad gastronómica para descubrir y recomendar pequeños lugares para c
 - Favoritos locales para visitas sin cuenta y sincronizados con Supabase al iniciar sesión.
 - Formulario de recomendación que conserva un borrador y hasta tres fotografías en IndexedDB. Incluye especialidad, horarios, teléfono y sitio/redes del negocio.
 - Perfil editable y página privada para consultar recomendaciones y reseñas propias.
+- Avisos legal, de privacidad y cookies; formularios con honeypot y permisos de Supabase por cuenta.
+- SEO técnico con metadatos, Open Graph, datos estructurados, `sitemap.xml` y `robots.txt`.
+- Vercel Web Analytics y optimización automática AVIF/WebP para fotografías.
+- Compartir BuenBocado por WhatsApp desde el inicio.
 - Manifiesto, íconos PNG, navegación móvil, pantalla offline y Service Worker para producción.
 - API pública de lectura: `GET /api/lugares?q=cafe&categoria=Café%20y%20postres&precio=2&colonia=Centro`.
 
@@ -117,6 +121,8 @@ Después de registrar y confirmar tu propia cuenta, ejecuta el bloque opcional d
 
 - Repositorio: https://github.com/D4v1d2/BuenBocado
 - Sitio en Vercel: https://buen-bocado-seven.vercel.app
+
+En Vercel, habilita **Web Analytics** en el proyecto para que comience la recopilación agregada de visitas. Vercel declara que sus estadísticas no usan cookies.
 
 ## Fotografías
 

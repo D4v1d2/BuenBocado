@@ -2,6 +2,7 @@ import { AppLink as Link } from "@/components/AppLink";
 import { Icon } from "@/components/Icon";
 export const metadata = {
   title: "Sin conexión",
+  description: "Contenido guardado de BuenBocado disponible sin conexión.",
   robots: { index: false, follow: false },
 };
 export default function OfflinePage() {

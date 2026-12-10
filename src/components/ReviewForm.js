@@ -13,6 +13,7 @@ export function ReviewForm({ placeId, slug }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [websiteTrap, setWebsiteTrap] = useState("");
 
   useEffect(() => {
     const supabase = createClient();
@@ -26,6 +27,7 @@ export function ReviewForm({ placeId, slug }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (websiteTrap) return;
     setBusy(true);
     setMessage("");
     setError("");
@@ -70,6 +72,10 @@ export function ReviewForm({ placeId, slug }) {
 
   return (
     <form className="review-submit-form" onSubmit={submit}>
+      <div className="honeypot" aria-hidden="true">
+        <label htmlFor={`review-website-${placeId}`}>Sitio web</label>
+        <input id={`review-website-${placeId}`} name="website" tabIndex={-1} autoComplete="off" value={websiteTrap} onChange={(event) => setWebsiteTrap(event.target.value)} />
+      </div>
       <label htmlFor={`rating-${placeId}`}>Tu calificación</label>
       <select
         id={`rating-${placeId}`}

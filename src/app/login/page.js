@@ -53,6 +53,8 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptPrivacy, setAcceptPrivacy] = useState(false);
+  const [websiteTrap, setWebsiteTrap] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const configured = Boolean(
@@ -66,11 +68,18 @@ function LoginForm() {
     setPassword("");
     setConfirmPassword("");
     setShowPassword(false);
+    setAcceptPrivacy(false);
+    setWebsiteTrap("");
   }
 
   async function submit(event) {
     event.preventDefault();
     setMessage("");
+    if (websiteTrap) return;
+    if (mode === "signup" && !acceptPrivacy) {
+      setMessage("Lee y acepta el aviso de privacidad para crear tu cuenta.");
+      return;
+    }
     if (mode === "signup" && password !== confirmPassword) {
       setMessage("Las contraseñas no coinciden.");
       return;
@@ -97,6 +106,7 @@ function LoginForm() {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
+            data: { privacy_notice_accepted_at: new Date().toISOString() },
           },
         });
       } else if (mode === "forgot") {
@@ -174,6 +184,10 @@ function LoginForm() {
           </p>
         )}
         <form className="auth-form" onSubmit={submit} aria-busy={busy}>
+          <div className="honeypot" aria-hidden="true">
+            <label htmlFor="auth-website">Sitio web</label>
+            <input id="auth-website" name="website" tabIndex={-1} autoComplete="off" value={websiteTrap} onChange={(event) => setWebsiteTrap(event.target.value)} />
+          </div>
           {mode !== "reset" && <>
             <label htmlFor="email">Correo electrónico</label>
             <input
@@ -225,6 +239,10 @@ function LoginForm() {
               <small className="auth-hint">Usa al menos 8 caracteres y evita compartirla.</small>
             </>}
           </>}
+          {mode === "signup" && <div className="auth-privacy-check">
+            <input type="checkbox" aria-label="Acepto el aviso de privacidad" checked={acceptPrivacy} onChange={(event) => setAcceptPrivacy(event.target.checked)} />
+            <span>He leído y acepto el <a href="/privacidad" target="_blank" rel="noreferrer">aviso de privacidad</a>.</span>
+          </div>}
           {message && <p className="auth-message" role="status" aria-live="polite">{message}</p>}
           <button className="button button-primary" disabled={busy || !configured}>
             {busy ? "Un momento…" : mode === "login" ? "Iniciar sesión" : mode === "signup" ? "Crear cuenta" : mode === "forgot" ? "Enviar enlace" : "Guardar contraseña"}
