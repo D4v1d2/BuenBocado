@@ -162,7 +162,18 @@ function LoginForm() {
 
   return (
     <section className="auth-page container">
-      <div className="auth-card">
+      <div className="auth-layout">
+        <aside className="auth-story">
+          <span className="auth-story-kicker"><span aria-hidden="true">✳</span> SABORES DE VILLAHERMOSA</span>
+          <h2>Los buenos lugares se descubren <em>juntos.</em></h2>
+          <p>Guarda tus favoritos, comparte tus hallazgos y encuentra tu siguiente antojo con ayuda de la comunidad.</p>
+          <div className="auth-story-note">
+            <span className="auth-story-note-mark" aria-hidden="true">“</span>
+            <span>Una mesa siempre sabe mejor cuando se comparte.<small>La comunidad BuenBocado</small></span>
+          </div>
+          <span className="auth-story-decoration" aria-hidden="true">✳</span>
+        </aside>
+        <div className="auth-card">
         <span className="auth-mark" aria-hidden="true">✳</span>
         <span className="eyebrow">Tu comunidad gastronómica</span>
         <h1>{mode === "login" ? "Qué bueno verte." : mode === "signup" ? "Únete a la mesa." : mode === "forgot" ? "Recupera tu acceso." : "Crea una contraseña nueva."}</h1>
@@ -244,7 +255,7 @@ function LoginForm() {
             <span>He leído y acepto el <a href="/privacidad" target="_blank" rel="noreferrer">aviso de privacidad</a>.</span>
           </div>}
           {message && <p className="auth-message" role="status" aria-live="polite">{message}</p>}
-          <button className="button button-primary" disabled={busy || !configured}>
+          <button className="button button-primary" type="submit" disabled={busy || !configured}>
             {busy ? "Un momento…" : mode === "login" ? "Iniciar sesión" : mode === "signup" ? "Crear cuenta" : mode === "forgot" ? "Enviar enlace" : "Guardar contraseña"}
           </button>
         </form>
@@ -257,6 +268,8 @@ function LoginForm() {
           {mode === "signup" ? "¿Ya tienes cuenta? Inicia sesión" : "¿No tienes cuenta? Regístrate"}
         </button>}
         {(mode === "forgot" || mode === "reset") && <button className="auth-switch" onClick={() => changeMode("login")} type="button">Volver a iniciar sesión</button>}
+        <div className="auth-secure-note"><span aria-hidden="true">✓</span> Tu cuenta y tus datos se protegen con Supabase.</div>
+        </div>
       </div>
     </section>
   );
