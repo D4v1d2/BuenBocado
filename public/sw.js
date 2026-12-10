@@ -153,6 +153,12 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Never serve production-cached Next.js chunks to local development servers.
+  // This prevents stale client bundles from hydrating newer dev HTML.
+  if (["localhost", "127.0.0.1", "::1"].includes(self.location.hostname)) {
+    event.respondWith(fetch(request));
+    return;
+  }
   // RSC requests have their own transport; never mix them with cached HTML.
   if (request.headers.get("RSC") === "1" || url.searchParams.has("_rsc"))
     return;
