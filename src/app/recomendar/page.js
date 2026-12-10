@@ -1,9 +1,11 @@
 import { RecommendationForm } from "@/components/RecommendationForm";
+import { getCategories } from "@/lib/supabase/places";
 export const metadata = {
   title: "Recomendar un lugar",
   robots: { index: false, follow: false },
 };
-export default function RecommendPage() {
+export default async function RecommendPage() {
+  const categories = await getCategories();
   return (
     <section className="container page-section form-page">
       <div className="page-heading">
@@ -15,7 +17,7 @@ export default function RecommendPage() {
         </h1>
         <p>Cuéntanos de ese rincón al que siempre quieres volver.</p>
       </div>
-      <RecommendationForm />
+      <RecommendationForm categories={categories} />
     </section>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 import { useState } from "react";
 import { AppLink as Link } from "./AppLink";
-import { categories, filterPlaces } from "@/lib/places";
+import { categories as defaultCategories, filterPlaces } from "@/lib/places";
 import { useFavorites } from "@/hooks/useFavorites";
 import { PlaceCard } from "./PlaceCard";
 import { Icon } from "./Icon";
 export function PlaceExplorer({
   places,
+  categories = defaultCategories,
   initialQuery = "",
   initialCategory = "",
   savedOnly = false,
@@ -16,7 +17,7 @@ export function PlaceExplorer({
   const [price, setPrice] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
   const [sort, setSort] = useState("recommended");
-  const { favorites } = useFavorites();
+  const { favorites, ready: favoritesReady } = useFavorites();
   const source = savedOnly
     ? places.filter((place) => favorites.includes(place.id))
     : places;
@@ -80,6 +81,7 @@ export function PlaceExplorer({
               <option value="">Todos los precios</option>
               <option value="1">$ · Económico</option>
               <option value="2">$$ · Moderado</option>
+              <option value="3">$$$ · Especial</option>
             </select>
           </label>
           <label>
@@ -121,7 +123,9 @@ export function PlaceExplorer({
           </button>
         )}
       </div>
-      {results.length ? (
+      {savedOnly && !favoritesReady ? (
+        <div className="empty-state" aria-busy="true"><h2>Cargando tus guardados…</h2></div>
+      ) : results.length ? (
         <div className="places-grid">
           {results.map((place) => (
             <PlaceCard key={place.id} place={place} />

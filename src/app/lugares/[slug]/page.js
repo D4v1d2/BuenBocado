@@ -1,16 +1,17 @@
 import Image from "next/image";
 import { AppLink as Link } from "@/components/AppLink";
 import { notFound } from "next/navigation";
-import { places } from "@/lib/places";
 import { Icon } from "@/components/Icon";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { ShareButton } from "@/components/ShareButton";
-export function generateStaticParams() {
-  return places.map((place) => ({ slug: place.slug }));
-}
+import { ReviewForm } from "@/components/ReviewForm";
+import { getPublicPlaceBySlug, getPublicReviews, hasSupabaseConfig } from "@/lib/supabase/places";
+
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const place = places.find((item) => item.slug === slug);
+  const place = await getPublicPlaceBySlug(slug);
   return {
     title: place?.name || "Lugar no encontrado",
     description: place?.description,
@@ -18,8 +19,10 @@ export async function generateMetadata({ params }) {
 }
 export default async function PlacePage({ params }) {
   const { slug } = await params;
-  const place = places.find((item) => item.slug === slug);
+  const place = await getPublicPlaceBySlug(slug);
   if (!place) notFound();
+  const databaseMode = hasSupabaseConfig();
+  const reviews = databaseMode ? await getPublicReviews(place.id) : [];
   return (
     <article className="container page-section detail-page">
       <Link href="/explorar" className="text-link back-link">
@@ -33,6 +36,7 @@ export default async function PlacePage({ params }) {
           fill
           sizes="(max-width: 760px) 100vw, 1100px"
           preload
+          unoptimized={place.image.startsWith("http")}
         />
         <span className="place-badge">{place.badge}</span>
       </div>
@@ -45,39 +49,52 @@ export default async function PlacePage({ params }) {
           <div className="detail-rating">
             <span className="rating">
               <Icon name="star" size={18} />
-              {place.rating.toFixed(1)}
+                {place.reviewCount ? place.rating.toFixed(1) : "—"}
             </span>
-            <span>{place.reviewCount} reseñas de ejemplo</span>
+            <span>
+              {place.reviewCount} {databaseMode ? "reseñas" : "reseñas de ejemplo"}
+            </span>
           </div>
           <p className="detail-description">{place.description}</p>
-          <div className="demo-note">
-            <Icon name="info" size={18} />
-            Este lugar es ficticio y forma parte del catálogo de demostración.
-          </div>
-          <h2>El bocado que tienes que probar</h2>
-          <p>{place.specialty}</p>
-          <div className="tip-box">
-            <Icon name="utensils" size={24} />
-            <div>
-              <strong>Un consejo para tu visita</strong>
-              <p>{place.tip}</p>
+          {!databaseMode && (
+            <div className="demo-note">
+              <Icon name="info" size={18} />
+              Este lugar es ficticio y forma parte del catálogo de demostración.
             </div>
-          </div>
-          <h2>Lo que dice la comunidad</h2>
-          <div className="review-card">
-            <div className="review-header">
-              <span className="avatar">{place.reviewer[0]}</span>
+          )}
+          {place.specialty && <><h2>El bocado que tienes que probar</h2><p>{place.specialty}</p></>}
+          {place.tip && (
+            <div className="tip-box">
+              <Icon name="utensils" size={24} />
               <div>
-                <strong>{place.reviewer}</strong>
-                <small>Reseña ilustrativa</small>
+                <strong>Un consejo para tu visita</strong>
+                <p>{place.tip}</p>
               </div>
-              <span className="rating">
-                <Icon name="star" size={15} />
-                {place.rating.toFixed(1)}
-              </span>
             </div>
-            <p>{place.review}</p>
-          </div>
+          )}
+          <h2>Lo que dice la comunidad</h2>
+          {databaseMode ? (
+            reviews.length ? reviews.map((review) => (
+              <div className="review-card" key={review.id}>
+                <div className="review-header">
+                  <span className="avatar">{review.author[0]}</span>
+                  <div><strong>{review.author}</strong><small>Aprobada por moderación</small></div>
+                  <span className="rating"><Icon name="star" size={15} />{review.rating}</span>
+                </div>
+                <p>{review.body}</p>
+              </div>
+            )) : <p className="review-form-note">Aún no hay reseñas aprobadas. Puedes ser la primera persona.</p>
+          ) : (
+            <div className="review-card">
+              <div className="review-header">
+                <span className="avatar">{place.reviewer[0]}</span>
+                <div><strong>{place.reviewer}</strong><small>Reseña ilustrativa</small></div>
+                <span className="rating"><Icon name="star" size={15} />{place.rating.toFixed(1)}</span>
+              </div>
+              <p>{place.review}</p>
+            </div>
+          )}
+          {databaseMode && <ReviewForm placeId={place.id} slug={slug} />}
         </div>
         <aside className="detail-sidebar">
           <h2>Planea tu próximo bocado</h2>
@@ -86,7 +103,7 @@ export default async function PlacePage({ params }) {
             <div>
               <strong>Zona</strong>
               <p>
-                {place.address}, {place.city}
+                {place.address ? `${place.address}, ` : ""}{place.neighborhood}, {place.city}
               </p>
             </div>
           </div>
@@ -97,6 +114,14 @@ export default async function PlacePage({ params }) {
               <p>{place.hours}</p>
             </div>
           </div>
+          {place.phone && <div className="info-row">
+            <Icon name="pin" />
+            <div><strong>Teléfono</strong><p><a href={`tel:${place.phone}`}>{place.phone}</a></p></div>
+          </div>}
+          {place.websiteUrl && <div className="info-row">
+            <Icon name="share" />
+            <div><strong>Sitio o redes</strong><p><a href={place.websiteUrl} target="_blank" rel="noreferrer">Abrir enlace</a></p></div>
+          </div>}
           <div className="info-row">
             <span className="price-icon">$</span>
             <div>
@@ -110,10 +135,10 @@ export default async function PlacePage({ params }) {
             <FavoriteButton place={place} extended />
             <ShareButton title={place.name} />
           </div>
-          <p className="sidebar-note">
+          {!databaseMode && <p className="sidebar-note">
             Los datos son ejemplos para probar la app. No corresponden a un
             establecimiento verificado.
-          </p>
+          </p>}
         </aside>
       </div>
     </article>

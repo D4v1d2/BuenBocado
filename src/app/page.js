@@ -2,9 +2,11 @@ import Image from "next/image";
 import { AppLink as Link } from "@/components/AppLink";
 import { Icon } from "@/components/Icon";
 import { PlaceCard } from "@/components/PlaceCard";
-import { categories, places } from "@/lib/places";
+import { getCategories, getPublicPlaces, hasSupabaseConfig } from "@/lib/supabase/places";
 
-export default function Home() {
+export default async function Home() {
+  const [categories, places] = await Promise.all([getCategories(), getPublicPlaces()]);
+  const databaseMode = hasSupabaseConfig();
   return (
     <>
       <section className="hero container">
@@ -110,18 +112,30 @@ export default function Home() {
             Explorar lugares <Icon name="arrow" size={18} />
           </Link>
         </div>
-        <div className="demo-note">
-          <Icon name="info" size={17} />
-          <span>
-            Catálogo de ejemplo: los nombres, reseñas y datos son ficticios; las
-            fotografías son ilustrativas.
-          </span>
-        </div>
-        <div className="places-grid">
-          {places.slice(0, 3).map((place) => (
-            <PlaceCard place={place} key={place.id} />
-          ))}
-        </div>
+        {!databaseMode && (
+          <div className="demo-note">
+            <Icon name="info" size={17} />
+            <span>
+              Catálogo de ejemplo: los nombres, reseñas y datos son ficticios; las
+              fotografías son ilustrativas.
+            </span>
+          </div>
+        )}
+        {places.length ? (
+          <div className="places-grid">
+            {places.slice(0, 3).map((place) => (
+              <PlaceCard place={place} key={place.id} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <h2>Aún no hay lugares publicados</h2>
+            <p>Envía una recomendación y aparecerá aquí cuando la comunidad la revise.</p>
+            <Link className="button button-primary" href="/recomendar">
+              Recomendar un lugar <Icon name="arrow" size={18} />
+            </Link>
+          </div>
+        )}
       </section>
       <section className="community-banner container">
         <div className="community-art" aria-hidden="true">

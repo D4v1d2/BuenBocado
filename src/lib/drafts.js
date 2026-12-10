@@ -44,3 +44,6 @@ export function saveDraft(draft) {
     store.put({ ...draft, id: DRAFT_ID, savedAt: new Date().toISOString() }),
   );
 }
+export function clearDraft() {
+  return transact("readwrite", (store) => store.delete(DRAFT_ID));
+}

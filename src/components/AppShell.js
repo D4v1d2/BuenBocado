@@ -1,9 +1,11 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AppLink as Link } from "./AppLink";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { Icon } from "./Icon";
+import { createClient } from "@/lib/supabase/client";
+import { FavoritesProvider } from "@/hooks/useFavorites";
 const links = [
   { href: "/", label: "Inicio", icon: "home" },
   { href: "/explorar", label: "Explorar", icon: "compass" },
@@ -13,6 +15,9 @@ const links = [
 export function AppShell({ children }) {
   const pathname = usePathname();
   const online = useOnlineStatus();
+  const router = useRouter();
+  const [user, setUser] = useState(null);
+  const [staff, setStaff] = useState(false);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
       navigator.serviceWorker
@@ -21,6 +26,46 @@ export function AppShell({ children }) {
           console.error("No se pudo registrar el Service Worker", error),
         );
   }, []);
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) return;
+    let active = true;
+    function updateAccount(account) {
+      setUser(account);
+      if (!account) {
+        setStaff(false);
+        return;
+      }
+      queueMicrotask(() => {
+        supabase.rpc("is_staff").then(({ data: isStaff }) => {
+          if (active) setStaff(Boolean(isStaff));
+        });
+      });
+    }
+    supabase.auth.getUser().then(({ data }) => {
+      if (active) updateAccount(data.user);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, session) =>
+      updateAccount(session?.user ?? null),
+    );
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function logout() {
+    const supabase = createClient();
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error("No se pudo cerrar la sesión", error);
+      return;
+    }
+    setUser(null);
+    router.push("/");
+    router.refresh();
+  }
   useEffect(() => {
     if (
       process.env.NODE_ENV !== "production" ||
@@ -76,6 +121,21 @@ export function AppShell({ children }) {
                   {link.label}
                 </Link>
               ))}
+            {user && (
+              <Link href="/perfil" aria-current={pathname === "/perfil" ? "page" : undefined}>
+                Mi perfil
+              </Link>
+            )}
+            {user && (
+              <Link href="/mis-recomendaciones" aria-current={pathname === "/mis-recomendaciones" ? "page" : undefined}>
+                Mis envíos
+              </Link>
+            )}
+            {staff && (
+              <Link href="/moderacion" aria-current={pathname === "/moderacion" ? "page" : undefined}>
+                Moderación
+              </Link>
+            )}
           </nav>
           <div className="header-actions">
             <span className="city-label">
@@ -87,6 +147,15 @@ export function AppShell({ children }) {
             >
               <Icon name="plus" size={17} /> Recomendar
             </Link>
+            {user ? (
+              <button className="header-account" onClick={logout} type="button">
+                Cerrar sesión
+              </button>
+            ) : (
+              <Link href="/login" className="header-account">
+                Iniciar sesión
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -97,7 +166,9 @@ export function AppShell({ children }) {
           conservarse como borradores.
         </div>
       )}
-      <main id="contenido">{children}</main>
+      <FavoritesProvider>
+        <main id="contenido">{children}</main>
+      </FavoritesProvider>
       <footer className="site-footer container">
         <div>
           <span className="footer-brand">
@@ -112,7 +183,7 @@ export function AppShell({ children }) {
         </span>
       </footer>
       <nav className="bottom-nav" aria-label="Navegación móvil">
-        {links.map((link) => (
+        {[...links, ...(user ? [{ href: "/perfil", label: "Perfil", icon: "home" }] : [])].map((link) => (
           <Link
             href={link.href}
             key={link.href}

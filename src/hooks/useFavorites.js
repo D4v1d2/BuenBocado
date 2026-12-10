@@ -1,41 +1,161 @@
 "use client";
-import { useSyncExternalStore } from "react";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+const FavoritesContext = createContext(null);
 const KEY = "buenbocado:favorites:v1";
-const EVENT = "buenbocado:favorites-changed";
-function subscribe(callback) {
-  window.addEventListener("storage", callback);
-  window.addEventListener(EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(EVENT, callback);
-  };
-}
-function snapshot() {
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function getGuestSnapshot() {
   try {
     return localStorage.getItem(KEY) || "[]";
   } catch {
     return "[]";
   }
 }
-function parse(raw) {
+
+function parseGuestSnapshot(snapshot) {
   try {
-    const ids = JSON.parse(raw);
+    const ids = JSON.parse(snapshot);
     return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
   } catch {
     return [];
   }
 }
-export function useFavorites() {
-  const raw = useSyncExternalStore(subscribe, snapshot, () => "[]");
-  function toggle(id) {
-    const ids = parse(snapshot());
-    localStorage.setItem(
-      KEY,
-      JSON.stringify(
-        ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id],
-      ),
+
+function readLocal() {
+  return parseGuestSnapshot(getGuestSnapshot());
+}
+
+function subscribeGuest(callback) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("buenbocado:favorites-changed", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("buenbocado:favorites-changed", callback);
+  };
+}
+
+function writeLocal(ids) {
+  localStorage.setItem(KEY, JSON.stringify([...new Set(ids)]));
+  window.dispatchEvent(new Event("buenbocado:favorites-changed"));
+}
+
+export function FavoritesProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [accountFavorites, setAccountFavorites] = useState([]);
+  const [ready, setReady] = useState(false);
+  const requestNumber = useRef(0);
+  const guestSnapshot = useSyncExternalStore(subscribeGuest, getGuestSnapshot, () => "[]");
+  const guestFavorites = useMemo(() => parseGuestSnapshot(guestSnapshot), [guestSnapshot]);
+
+  const loadAccountFavorites = useCallback(async (supabase, account) => {
+    const requestId = ++requestNumber.current;
+    setAccountFavorites([]);
+    setReady(false);
+
+    // Move UUID favorites saved before login into the signed-in account.
+    const guestIds = readLocal().filter((id) => UUID_PATTERN.test(id));
+    if (guestIds.length) {
+      const { error } = await supabase.from("favorites").upsert(
+        guestIds.map((placeId) => ({ user_id: account.id, place_id: placeId })),
+        { onConflict: "user_id,place_id", ignoreDuplicates: true },
+      );
+      if (!error) {
+        const remaining = readLocal().filter((id) => !UUID_PATTERN.test(id));
+        writeLocal(remaining);
+      }
+    }
+
+    const { data, error } = await supabase
+      .from("favorites")
+      .select("place_id")
+      .eq("user_id", account.id);
+    if (requestId !== requestNumber.current) return;
+    if (error) {
+      console.error("No se pudieron cargar los guardados", error.message);
+      setAccountFavorites([]);
+    } else {
+      setAccountFavorites((data || []).map((row) => row.place_id));
+    }
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) {
+      queueMicrotask(() => setReady(true));
+      return;
+    }
+
+    let active = true;
+    function applyUser(nextUser) {
+      setUser(nextUser);
+      if (!nextUser) {
+        requestNumber.current += 1;
+        setAccountFavorites([]);
+        setReady(true);
+        return;
+      }
+      queueMicrotask(() => {
+        if (active) loadAccountFavorites(supabase, nextUser);
+      });
+    }
+
+    const { data } = supabase.auth.onAuthStateChange((_event, session) =>
+      applyUser(session?.user ?? null),
     );
-    window.dispatchEvent(new Event(EVENT));
-  }
-  return { favorites: parse(raw), toggle };
+    supabase.auth.getUser().then(({ data: result }) => {
+      if (active) applyUser(result.user);
+    });
+
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, [loadAccountFavorites]);
+
+  const toggle = useCallback(async (placeId) => {
+    if (user && UUID_PATTERN.test(placeId)) {
+      const supabase = createClient();
+      if (!supabase) return { ok: false };
+      const currentlySaved = accountFavorites.includes(placeId);
+      const result = currentlySaved
+        ? await supabase.from("favorites").delete().eq("place_id", placeId).eq("user_id", user.id)
+        : await supabase.from("favorites").insert({ user_id: user.id, place_id: placeId });
+      if (result.error) return { ok: false };
+      setAccountFavorites((ids) => currentlySaved
+        ? ids.filter((id) => id !== placeId)
+        : [...new Set([...ids, placeId])],
+      );
+      return { ok: true };
+    }
+
+    try {
+      const ids = readLocal();
+      const next = ids.includes(placeId)
+        ? ids.filter((id) => id !== placeId)
+        : [...ids, placeId];
+      writeLocal(next);
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }, [accountFavorites, user]);
+
+  const value = useMemo(() => ({
+    favorites: user ? accountFavorites : guestFavorites,
+    toggle,
+    ready,
+    user,
+  }), [accountFavorites, guestFavorites, ready, toggle, user]);
+
+  return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
+}
+
+export function useFavorites() {
+  const value = useContext(FavoritesContext);
+  if (!value) throw new Error("useFavorites debe usarse dentro de FavoritesProvider");
+  return value;
 }

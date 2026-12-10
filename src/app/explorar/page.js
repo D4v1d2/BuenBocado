@@ -1,7 +1,8 @@
 import { PlaceExplorer } from "@/components/PlaceExplorer";
-import { categories, places } from "@/lib/places";
+import { getCategories, getPublicPlaces, hasSupabaseConfig } from "@/lib/supabase/places";
 export const metadata = { title: "Explorar lugares" };
 export default async function ExplorePage({ searchParams }) {
+  const [categories, places] = await Promise.all([getCategories(), getPublicPlaces()]);
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.slice(0, 100) : "";
   const category = categories.some((item) => item.name === params.categoria)
@@ -17,12 +18,15 @@ export default async function ExplorePage({ searchParams }) {
           Villahermosa.
         </p>
       </div>
-      <div className="demo-note">
-        Catálogo de ejemplo · Lugares, calificaciones y reseñas ficticios.
-      </div>
+      {!hasSupabaseConfig() && (
+        <div className="demo-note">
+          Catálogo de ejemplo · Lugares, calificaciones y reseñas ficticios.
+        </div>
+      )}
       <PlaceExplorer
         key={`${query}:${category}`}
         places={places}
+        categories={categories}
         initialQuery={query}
         initialCategory={category}
       />

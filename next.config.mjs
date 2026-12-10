@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Keep dev output separate so production builds cannot invalidate a running dev server.
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   reactCompiler: true,
   allowedDevOrigins: ["192.168.1.87"],
   async headers() {

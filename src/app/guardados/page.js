@@ -1,19 +1,22 @@
 import { PlaceExplorer } from "@/components/PlaceExplorer";
-import { places } from "@/lib/places";
+import { getPublicPlaces, hasSupabaseConfig } from "@/lib/supabase/places";
 export const metadata = {
   title: "Mis guardados",
   robots: { index: false, follow: false },
 };
-export default function SavedPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SavedPage() {
+  const places = await getPublicPlaces();
+  const accountSync = hasSupabaseConfig();
   return (
     <section className="container page-section">
       <div className="page-heading">
         <span className="eyebrow">Para volver con hambre</span>
         <h1>Tus lugares guardados.</h1>
-        <p>
-          Tu lista de antojos, guardada en este navegador. Por ahora no se
-          sincroniza entre dispositivos.
-        </p>
+        <p>{accountSync
+          ? "Tus lugares guardados se sincronizan con tu cuenta al iniciar sesión. Sin cuenta, quedan en este navegador."
+          : "Tu lista de antojos queda guardada en este navegador."}</p>
       </div>
       <PlaceExplorer places={places} savedOnly />
     </section>
