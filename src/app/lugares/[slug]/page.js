@@ -71,7 +71,8 @@ export default async function PlacePage({ params }) {
           alt={place.imageAlt}
           fill
           sizes="(max-width: 760px) 100vw, 1100px"
-          preload
+          loading="eager"
+          fetchPriority="high"
         />
         <span className="place-badge">{place.badge}</span>
       </div>

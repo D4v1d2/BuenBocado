@@ -45,7 +45,7 @@ export const viewport = {
 };
 export default function RootLayout({ children }) {
   return (
-    <html lang="es-MX">
+    <html lang="es-MX" data-scroll-behavior="smooth">
       <body>
         <JsonLd data={{
           "@context": "https://schema.org",

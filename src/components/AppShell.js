@@ -19,7 +19,21 @@ export function AppShell({ children }) {
   const [user, setUser] = useState(null);
   const [staff, setStaff] = useState(false);
   useEffect(() => {
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
+    if (!("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production") {
+      // A production PWA can remain registered when localhost switches to dev.
+      // Remove only this app's worker/cache so dev HTML and JS cannot diverge.
+      Promise.all([
+        navigator.serviceWorker.getRegistrations().then((registrations) =>
+          Promise.all(registrations.map((registration) => registration.unregister())),
+        ),
+        caches.keys().then((keys) =>
+          Promise.all(keys.filter((key) => key.startsWith("buenbocado-")).map((key) => caches.delete(key))),
+        ),
+      ]).catch((error) => console.warn("No se pudo limpiar el caché PWA de desarrollo", error));
+      return;
+    }
+    if (process.env.NODE_ENV === "production")
       navigator.serviceWorker
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
         .catch((error) =>

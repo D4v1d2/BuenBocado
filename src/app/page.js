@@ -62,7 +62,8 @@ export default async function Home() {
             alt="Tacos servidos con vegetales y limón, fotografía ilustrativa"
             fill
             sizes="(max-width: 640px) 100vw, 48vw"
-            preload
+            loading="eager"
+            fetchPriority="high"
           />
           <span className="image-label">Un buen antojo comienza aquí</span>
           <div className="hero-sticker">
